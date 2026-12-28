@@ -38,10 +38,11 @@ func (r *NodeResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Description:   "Node UUID assigned by Scutum.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
-			"name":       schema.StringAttribute{Required: true, Description: "Unique node name."},
-			"type":       schema.StringAttribute{Required: true, Description: "Node type: hub or remote."},
-			"address":    schema.StringAttribute{Required: true, Description: "WireGuard mesh IP or CIDR for this node."},
-			"public_key": schema.StringAttribute{Required: true, Description: "WireGuard public key (base64)."},
+			// Scutum can't update a node in place: changing anything replaces it.
+			"name":       schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "Unique node name."},
+			"type":       schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "Node type: hub or remote."},
+			"address":    schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "The node's API address on the mesh (host:port)."},
+			"public_key": schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "WireGuard public key (base64)."},
 		},
 	}
 }
@@ -97,7 +98,7 @@ func (r *NodeResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 }
 
 func (r *NodeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// Nodes are immutable — changes force replacement via plan modifiers if needed.
+	// Unreachable: every attribute requires replacement.
 	resp.Diagnostics.AddError("Node update not supported", "Delete and recreate the node to change its properties.")
 }
 

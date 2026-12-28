@@ -16,11 +16,11 @@ Manage a Scutum user account and role assignment.
 resource "scutum_user" "ops_oncall" {
   username = "ops-oncall"
   password = var.ops_oncall_password
-  roles    = ["developer"]
+  roles    = ["operator"]
 }
 
 variable "ops_oncall_password" {
-  description = "Initial password for the ops-oncall account"
+  description = "Password for the ops-oncall account (changing it rotates the password)"
   sensitive   = true
 }
 ```
@@ -30,7 +30,7 @@ variable "ops_oncall_password" {
 
 ### Required
 
-- `password` (String, Sensitive) Initial password — changes after creation are ignored (use the UI to rotate).
+- `password` (String, Sensitive) Password (at least 8 characters). Changing it sets the new password.
 - `username` (String)
 
 ### Optional

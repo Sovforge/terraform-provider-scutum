@@ -21,23 +21,28 @@ terraform {
   required_providers {
     scutum = {
       source  = "Sovforge/scutum"
-      version = "~> 1.0"
+      version = "~> 0.1"
     }
   }
 }
 
 provider "scutum" {
-  endpoint = "https://scutum.example.com"
-  api_key  = var.scutum_api_key # or set SCUTUM_API_KEY env var
+  endpoint     = "https://scutum.example.com:8080" # or SCUTUM_ENDPOINT
+  api_key      = var.scutum_api_key              # or SCUTUM_API_KEY
+  ca_cert_file = "scutum-ca.crt"                  # or SCUTUM_CA_FILE
 }
 
 resource "scutum_node" "edge_eu_west" {
   name       = "edge-eu-west-1"
   type       = "remote"
-  address    = "10.100.0.10/32"
+  address    = "10.100.0.10:8080"
   public_key = "Jk5Hf3zXqTvP2LmN9sKdWbYcEuRoAiQeGhVwMnBxOp0="
 }
 ```
+
+- **API key:** create one in Scutum under Account → API keys. The provider acts as that user, so it needs the roles for what it manages; creating nodes needs `nodes:admin`, so in practice an admin user's key.
+- **TLS:** Scutum generates a self-signed certificate by default. Set `ca_cert_file` to it (or the CA that signed the hub's certificate). `insecure = true` (or `SCUTUM_INSECURE=1`) skips verification entirely; avoid it outside testing.
+- **Updates:** nodes and federation peers can't be changed in place, so changing any of their attributes replaces them. Users, groups and webhooks are updated in place, including a user's password.
 
 More examples in [`examples/`](./examples).
 
@@ -53,7 +58,7 @@ To exercise the provider locally against a real Scutum instance, add a `dev_over
 
 ## Releasing
 
-Releases are built by [GoReleaser](https://goreleaser.com) via [`.github/workflows/release.yml`](.github/workflows/release.yml), triggered by pushing a `v*` tag (e.g. `v1.0.0`). Before the first tag push, the repo needs:
+Releases are built by [GoReleaser](https://goreleaser.com) via [`.github/workflows/release.yml`](.github/workflows/release.yml), triggered by pushing a `v*` tag (e.g. `v0.1.0`). Before the first tag push, the repo needs:
 
 1. **A GPG signing key.** The Terraform Registry requires every release artifact to be signed. Generate one (`gpg --full-generate-key`), then add its **armored private key** as the `GPG_PRIVATE_KEY` repo secret and its passphrase as `PASSPHRASE`.
 2. **The public key registered with the Terraform Registry** once you publish the provider there (registry.terraform.io → Publish → Provider → add your GPG public key under your account's signing keys).
