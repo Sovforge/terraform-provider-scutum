@@ -2,7 +2,7 @@ terraform {
   required_providers {
     scutum = {
       source  = "Sovforge/scutum"
-      version = "~> 0.1"
+      version = "~> 1.0"
     }
   }
 }
