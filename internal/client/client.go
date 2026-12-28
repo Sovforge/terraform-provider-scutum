@@ -3,10 +3,15 @@ package client
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"strings"
+	"time"
 )
 
 // Client is a minimal Scutum API client used by the Terraform provider.
@@ -16,8 +21,43 @@ type Client struct {
 	http   *http.Client
 }
 
-func New(baseURL, apiKey string) *Client {
-	return &Client{base: baseURL, apiKey: apiKey, http: &http.Client{}}
+// TLSOptions controls how the client verifies the hub's certificate. Scutum
+// generates a self-signed certificate by default, so one of these is
+// usually needed unless the hub has a publicly trusted certificate.
+type TLSOptions struct {
+	// CAFile is a PEM file with the CA (or the self-signed certificate)
+	// that signed the hub's certificate.
+	CAFile string
+	// Insecure skips certificate verification entirely.
+	Insecure bool
+}
+
+// New returns a client for the Scutum API at baseURL, authenticating with
+// an API key.
+func New(baseURL, apiKey string, opts TLSOptions) (*Client, error) {
+	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
+	if opts.CAFile != "" {
+		pem, err := os.ReadFile(opts.CAFile)
+		if err != nil {
+			return nil, fmt.Errorf("read CA file: %w", err)
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(pem) {
+			return nil, fmt.Errorf("CA file %s contains no PEM certificates", opts.CAFile)
+		}
+		tlsCfg.RootCAs = pool
+	}
+	if opts.Insecure {
+		tlsCfg.InsecureSkipVerify = true //nolint:gosec // explicitly requested by the user
+	}
+	return &Client{
+		base:   strings.TrimRight(baseURL, "/"),
+		apiKey: apiKey,
+		http: &http.Client{
+			Timeout:   60 * time.Second,
+			Transport: &http.Transport{TLSClientConfig: tlsCfg},
+		},
+	}, nil
 }
 
 func (c *Client) do(ctx context.Context, method, path string, body, out any) error {
@@ -33,7 +73,8 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	// Scutum takes API keys in X-API-Key; a Bearer token must be a session.
+	req.Header.Set("X-API-Key", c.apiKey)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

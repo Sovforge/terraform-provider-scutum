@@ -34,7 +34,7 @@ func (r *UserResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 		Attributes: map[string]schema.Attribute{
 			"id":       schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"username": schema.StringAttribute{Required: true},
-			"password": schema.StringAttribute{Required: true, Sensitive: true, Description: "Initial password — changes after creation are ignored (use the UI to rotate)."},
+			"password": schema.StringAttribute{Required: true, Sensitive: true, Description: "Password (at least 8 characters). Changing it sets the new password."},
 			"roles": schema.ListAttribute{
 				Optional:    true,
 				Computed:    true,
@@ -105,8 +105,9 @@ func (r *UserResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 }
 
 func (r *UserResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var m userModel
+	var m, prior userModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &m)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &prior)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -117,15 +118,16 @@ func (r *UserResource) Update(ctx context.Context, req resource.UpdateRequest, r
 			return
 		}
 	}
-	u, err := r.client.UpdateUser(ctx, m.ID.ValueString(), client.User{
-		Username: m.Username.ValueString(),
-		Roles:    roles,
-	})
-	if err != nil {
+	update := client.User{Username: m.Username.ValueString(), Roles: roles}
+	if m.Password.ValueString() != prior.Password.ValueString() {
+		update.Password = m.Password.ValueString()
+	}
+	// Scutum answers 204 without a body: the planned values are the result.
+	if _, err := r.client.UpdateUser(ctx, m.ID.ValueString(), update); err != nil {
 		resp.Diagnostics.AddError("Update user failed", err.Error())
 		return
 	}
-	m.Username = types.StringValue(u.Username)
+	m.ID = prior.ID
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 }
 

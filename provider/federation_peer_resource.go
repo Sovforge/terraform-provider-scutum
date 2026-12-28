@@ -35,13 +35,14 @@ func (r *FederationPeerResource) Schema(_ context.Context, _ resource.SchemaRequ
 	resp.Schema = schema.Schema{
 		Description: "Link a federated Scutum hub so that the two WireGuard meshes can route to each other.",
 		Attributes: map[string]schema.Attribute{
-			"id":            schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-			"name":          schema.StringAttribute{Required: true, Description: "Human-readable peer name."},
-			"hub_url":       schema.StringAttribute{Required: true, Description: "API URL of the remote Scutum hub."},
-			"wg_endpoint":   schema.StringAttribute{Required: true, Description: "WireGuard UDP endpoint of the remote hub (host:port)."},
-			"wg_public_key": schema.StringAttribute{Required: true, Description: "WireGuard public key of the remote hub."},
-			"mesh_cidr":     schema.StringAttribute{Required: true, Description: "CIDR block of the remote hub's mesh."},
-			"allowed_ips":   schema.StringAttribute{Optional: true, Computed: true, Description: "Extra CIDRs to route via this peer (comma-separated)."},
+			"id": schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
+			// Scutum can't update a peer in place: changing anything replaces it.
+			"name":          schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "Human-readable peer name."},
+			"hub_url":       schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "API URL of the remote Scutum hub."},
+			"wg_endpoint":   schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "WireGuard UDP endpoint of the remote hub (host:port)."},
+			"wg_public_key": schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "WireGuard public key of the remote hub."},
+			"mesh_cidr":     schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, Description: "CIDR block of the remote hub's mesh."},
+			"allowed_ips":   schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()}, Description: "Extra CIDRs to route via this peer (comma-separated)."},
 		},
 	}
 }

@@ -124,7 +124,7 @@ func (r *WebhookResource) Update(ctx context.Context, req resource.UpdateRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	w, err := r.client.UpdateWebhook(ctx, m.ID.ValueString(), client.Webhook{
+	_, err := r.client.UpdateWebhook(ctx, m.ID.ValueString(), client.Webhook{
 		Name:    m.Name.ValueString(),
 		URL:     m.URL.ValueString(),
 		Secret:  m.Secret.ValueString(),
@@ -135,7 +135,7 @@ func (r *WebhookResource) Update(ctx context.Context, req resource.UpdateRequest
 		resp.Diagnostics.AddError("Update webhook failed", err.Error())
 		return
 	}
-	m.Secret = types.StringValue(w.Secret)
+	// The planned values are the result; the secret isn't echoed back.
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 }
 

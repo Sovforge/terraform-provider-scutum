@@ -16,7 +16,7 @@ Register a Scutum node (hub or remote).
 resource "scutum_node" "edge_eu_west" {
   name       = "edge-eu-west-1"
   type       = "remote"
-  address    = "10.100.0.10/32"
+  address    = "10.100.0.10:8080"
   public_key = "Jk5Hf3zXqTvP2LmN9sKdWbYcEuRoAiQeGhVwMnBxOp0="
 }
 ```
@@ -26,7 +26,7 @@ resource "scutum_node" "edge_eu_west" {
 
 ### Required
 
-- `address` (String) WireGuard mesh IP or CIDR for this node.
+- `address` (String) The node's API address on the mesh (host:port).
 - `name` (String) Unique node name.
 - `public_key` (String) WireGuard public key (base64).
 - `type` (String) Node type: hub or remote.

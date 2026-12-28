@@ -16,7 +16,7 @@ terraform {
   required_providers {
     scutum = {
       source  = "Sovforge/scutum"
-      version = "~> 1.0"
+      version = "~> 0.1"
     }
   }
 }
@@ -24,12 +24,17 @@ terraform {
 # Credentials can also be provided via the SCUTUM_ENDPOINT and SCUTUM_API_KEY
 # environment variables instead of hardcoding them here.
 provider "scutum" {
-  endpoint = "https://scutum.example.com"
+  endpoint = "https://scutum.example.com:8080"
   api_key  = var.scutum_api_key
+
+  # Scutum generates a self-signed certificate by default. Point the provider
+  # at it (or your CA) unless the hub has a publicly trusted certificate.
+  # Also settable via SCUTUM_CA_FILE.
+  ca_cert_file = "scutum-ca.crt"
 }
 
 variable "scutum_api_key" {
-  description = "Scutum API key with admin privileges"
+  description = "Scutum API key (Account → API keys) of a user with the admin role"
   sensitive   = true
 }
 ```
@@ -39,5 +44,7 @@ variable "scutum_api_key" {
 
 ### Optional
 
-- `api_key` (String, Sensitive) Scutum API key. Reads SCUTUM_API_KEY env var if omitted.
+- `api_key` (String, Sensitive) Scutum API key (Account → API keys). Reads SCUTUM_API_KEY env var if omitted.
+- `ca_cert_file` (String) PEM file with the CA or self-signed certificate of the hub's TLS certificate. Reads SCUTUM_CA_FILE env var if omitted.
 - `endpoint` (String) Scutum API base URL (e.g. https://scutum.example.com). Reads SCUTUM_ENDPOINT env var if omitted.
+- `insecure` (Boolean) Skip verifying the hub's TLS certificate. Reads SCUTUM_INSECURE=1 if omitted. Prefer ca_cert_file.
