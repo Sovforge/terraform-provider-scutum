@@ -72,7 +72,12 @@ func (r *GroupResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 	m.ID = types.StringValue(g.ID)
-	if !m.NodeIDs.IsNull() {
+	// Computed attributes left out of the configuration are unknown in the
+	// plan; every value must be known after apply.
+	m.Description = types.StringValue(g.Description)
+	if m.NodeIDs.IsUnknown() {
+		m.NodeIDs, _ = types.ListValueFrom(ctx, types.StringType, []string{})
+	} else if !m.NodeIDs.IsNull() {
 		var ids []string
 		resp.Diagnostics.Append(m.NodeIDs.ElementsAs(ctx, &ids, false)...)
 		if resp.Diagnostics.HasError() {
@@ -127,7 +132,24 @@ func (r *GroupResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		return
 	}
 
+	if !plan.Name.Equal(state.Name) || (!plan.Description.IsUnknown() && !plan.Description.Equal(state.Description)) {
+		desc := state.Description.ValueString()
+		if !plan.Description.IsUnknown() {
+			desc = plan.Description.ValueString()
+		}
+		if err := r.client.UpdateGroup(ctx, client.Group{ID: plan.ID.ValueString(), Name: plan.Name.ValueString(), Description: desc}); err != nil {
+			resp.Diagnostics.AddError("Update group failed", err.Error())
+			return
+		}
+	}
+	if plan.Description.IsUnknown() {
+		plan.Description = state.Description
+	}
+
 	var wantIDs, haveIDs []string
+	if plan.NodeIDs.IsUnknown() {
+		plan.NodeIDs = state.NodeIDs // not configured: membership is left alone
+	}
 	if !plan.NodeIDs.IsNull() {
 		resp.Diagnostics.Append(plan.NodeIDs.ElementsAs(ctx, &wantIDs, false)...)
 	}
