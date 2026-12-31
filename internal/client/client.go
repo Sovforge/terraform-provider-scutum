@@ -135,6 +135,11 @@ func (c *Client) GetGroup(ctx context.Context, id string) (Group, error) {
 	return out, c.do(ctx, http.MethodGet, "/groups/"+id, nil, &out)
 }
 
+// UpdateGroup changes a group's name and description.
+func (c *Client) UpdateGroup(ctx context.Context, g Group) error {
+	return c.do(ctx, http.MethodPut, "/groups/"+g.ID, map[string]string{"name": g.Name, "description": g.Description}, nil)
+}
+
 func (c *Client) DeleteGroup(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodDelete, "/groups/"+id, nil, nil)
 }
